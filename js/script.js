@@ -1,45 +1,118 @@
-const convencionales = [
-    { nombre: "Abdomen total", descripcion: "Evalúa hígado, vesícula, páncreas, bazo, riñones y vejiga en un solo estudio. Requiere 5 horas de ayuno." },
-    { nombre: "Hepatobiliar", descripcion: "Se enfoca en hígado, vesícula y vías biliares; permite detectar cálculos, inflamación o alteraciones en estos órganos." },
-    { nombre: "Obstétrica", descripcion: "Permite ver el desarrollo del bebé durante el embarazo: crecimiento, posición, latido cardiaco y cantidad de líquido amniótico." },
-    { nombre: "Cadera", descripcion: "Evalúa las estructuras de la articulación de la cadera; en bebés se usa para descartar displasia de cadera." },
-    { nombre: "Vías urinarias", descripcion: "Evalúa riñones y vejiga para detectar cálculos, infecciones o alteraciones. Se realiza con la vejiga llena." },
-    { nombre: "Mama", descripcion: "Examina el tejido mamario para evaluar nódulos o cambios detectados en el autoexamen o en una mamografía." },
-    { nombre: "Transvaginal", descripcion: "Evalúa el útero y los ovarios con un transductor interno, con mayor detalle que la ecografía abdominal." },
-    { nombre: "Tiroides o cuello", descripcion: "Evalúa el tamaño y la estructura de la tiroides y los ganglios del cuello." },
-    { nombre: "Próstata", descripcion: "Evalúa el tamaño y la forma de la próstata." },
-    { nombre: "Testicular", descripcion: "Evalúa los testículos y estructuras cercanas para detectar quistes, inflamación u otras alteraciones." },
-    { nombre: "Tejidos blandos", descripcion: "Evalúa masas, quistes o inflamación en músculos, grasa o piel en cualquier parte del cuerpo." },
-    { nombre: "Articular de rodilla y mano", descripcion: "Evalúa tendones, ligamentos y líquido articular en estas zonas." },
-    { nombre: "Articular de hombro y codo", descripcion: "Evalúa tendones y estructuras del hombro o el codo, útil en lesiones deportivas o dolor persistente." }
-];
-
-const doppler = [
-    { nombre: "Doppler venoso", descripcion: "Evalúa el flujo sanguíneo en las venas, usado sobre todo para descartar trombosis en piernas o brazos." },
-    { nombre: "Doppler arterial", descripcion: "Evalúa el flujo sanguíneo en las arterias, útil para detectar obstrucciones o mala circulación." },
-    { nombre: "Doppler testicular", descripcion: "Evalúa el flujo sanguíneo en los testículos, clave para descartar torsión testicular u otras urgencias." },
-    { nombre: "Doppler renal", descripcion: "Evalúa el flujo sanguíneo hacia y desde los riñones." }
-];
 function pintarServicios(lista, idContenedor) {
     const contenedor = document.getElementById(idContenedor);
+    if (!contenedor) return;
+
     contenedor.innerHTML = lista
         .map(servicio => `
-      <div class="col-6 col-md-4 col-lg-3">
-        <div class="servicio-card" role="button" data-bs-toggle="modal" data-bs-target="#modalServicio"
-             data-nombre="${servicio.nombre}" data-descripcion="${servicio.descripcion}">
-          ${servicio.nombre}
-        </div>
-      </div>`)
+            <div class="col-12 col-sm-6 col-lg-4">
+                <a class="servicio-card servicio-link" href="servicios/${servicio.slug}.html">
+                    <span class="servicio-icono"><i class="bi ${servicio.icono}" aria-hidden="true"></i></span>
+                    <span class="servicio-card-content">
+                        <strong>${servicio.nombre}</strong>
+                        <span class="servicio-resumen">${servicio.descripcion}</span>
+                        <span class="servicio-ver-mas">Ver detalles <i class="bi bi-arrow-right" aria-hidden="true"></i></span>
+                    </span>
+                </a>
+            </div>`)
         .join("");
 }
 
-pintarServicios(convencionales, "lista-convencionales");
-pintarServicios(doppler, "lista-doppler");
+pintarServicios(window.adnServicios.filter(servicio => servicio.categoria === "convencional"), "lista-convencionales");
+pintarServicios(window.adnServicios.filter(servicio => servicio.categoria === "doppler"), "lista-doppler");
 
-document.getElementById("modalServicio").addEventListener("show.bs.modal", function (evento) {
-    const tarjeta = evento.relatedTarget;
-    document.getElementById("modalServicioTitulo").textContent = tarjeta.getAttribute("data-nombre");
-    document.getElementById("modalServicioTexto").textContent = tarjeta.getAttribute("data-descripcion");
+const imagenesBanner = {
+    "banner-1": [
+        { src: "img/banner/banner-1/consultorio3.jpeg", alt: "Entrada y sala de espera de ADN" },
+        { src: "img/banner/banner-1/recepcion.jpeg", alt: "Área de recepción de ADN" },
+        { src: "img/banner/banner-1/sala-organizada.jpeg", alt: "Sala de espera del centro ADN" },
+        { src: "img/banner/banner-1/escritorio.jpeg", alt: "Espacio de recepción de ADN" }
+    ],
+    "banner-2": [
+        { src: "img/banner/banner-2/consultorio.jpeg", alt: "Consultorio de ecografía de ADN" },
+        { src: "img/banner/banner-2/muestra.jpeg", alt: "Atención ecográfica en el consultorio" },
+        { src: "img/banner/banner-2/resultado.jpeg", alt: "Equipo de ecografía de ADN en funcionamiento" }
+    ]
+};
+
+function iniciarGaleriaBanner(contenedor, imagenes) {
+    const diapositivas = contenedor.querySelectorAll(".hero-gallery-slide");
+    if (imagenes.length < 2 || diapositivas.length !== 2) {
+        throw new Error(`La galería "${contenedor.dataset.bannerGallery}" no tiene una configuración válida.`);
+    }
+
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    let diapositivaActiva = diapositivas[0];
+    let diapositivaSiguiente = diapositivas[1];
+    let indiceActual = 0;
+    let intervalo = null;
+    let cambioPendiente = false;
+
+    function cambiarImagen() {
+        if (cambioPendiente) return;
+
+        cambioPendiente = true;
+        const indiceSiguiente = (indiceActual + 1) % imagenes.length;
+        const imagenSiguiente = imagenes[indiceSiguiente];
+        const precarga = new Image();
+
+        precarga.onload = function () {
+            diapositivaSiguiente.src = imagenSiguiente.src;
+            diapositivaSiguiente.alt = imagenSiguiente.alt;
+            diapositivaSiguiente.removeAttribute("aria-hidden");
+            diapositivaSiguiente.classList.add("is-active");
+            diapositivaActiva.classList.remove("is-active");
+            diapositivaActiva.alt = "";
+            diapositivaActiva.setAttribute("aria-hidden", "true");
+
+            const anterior = diapositivaActiva;
+            diapositivaActiva = diapositivaSiguiente;
+            diapositivaSiguiente = anterior;
+            indiceActual = indiceSiguiente;
+            cambioPendiente = false;
+        };
+
+        precarga.onerror = function () {
+            console.error(`No se pudo cargar la imagen de banner: ${imagenSiguiente.src}`);
+            cambioPendiente = false;
+        };
+
+        precarga.src = imagenSiguiente.src;
+    }
+
+    function detener() {
+        if (intervalo !== null) {
+            window.clearInterval(intervalo);
+            intervalo = null;
+        }
+    }
+
+    function iniciar() {
+        if (
+            intervalo === null &&
+            !document.hidden &&
+            !contenedor.matches(":hover") &&
+            !contenedor.contains(document.activeElement)
+        ) {
+            intervalo = window.setInterval(cambiarImagen, 3000);
+        }
+    }
+
+    contenedor.addEventListener("mouseenter", detener);
+    contenedor.addEventListener("mouseleave", iniciar);
+    contenedor.addEventListener("focusin", detener);
+    contenedor.addEventListener("focusout", iniciar);
+    document.addEventListener("visibilitychange", function () {
+        if (document.hidden) detener();
+        else iniciar();
+    });
+
+    iniciar();
+}
+
+document.querySelectorAll("[data-banner-gallery]").forEach(contenedor => {
+    const nombre = contenedor.dataset.bannerGallery;
+    const imagenes = imagenesBanner[nombre];
+    if (!imagenes) throw new Error(`No hay imágenes configuradas para "${nombre}".`);
+    iniciarGaleriaBanner(contenedor, imagenes);
 });
-
-
